@@ -97,3 +97,9 @@ Handoff 04: same C0/C1, least-fixed-point domain, exact width and two eliminatio
 Handoff 06: gamma semantics, explicit nonempty/domain/coverage checks, preservation of parent dependencies and separate context versions; integrate only as synthetic protocol, not a physical clearance.
 03: H_HORIZON bridge pending trajectory and criterion contract.
 This branch artifact is the handoff; no messages have been sent to other chats.
+
+### Post-publication synchronization check (same session)
+
+05 artifact commit: e508b2a7b5adce0f651c2e692d100763b5dfbb0c; remote ref and four-file delta verified. SoundSlices/main remained at fa15398e6e89bf8b908924d2e1e5023a0f923776. 04 advanced during this session to [52b3be4cc2df8680b38b9fd582b82dd708700649](https://github.com/andreybashun/SoundSlices/tree/52b3be4cc2df8680b38b9fd582b82dd708700649). Its [SCALAR-BASELINE](https://github.com/andreybashun/SoundSlices/blob/52b3be4cc2df8680b38b9fd582b82dd708700649/research/SCALAR-BASELINE.md) explicitly says CANDIDATE, not accepted; C0 uses the same D=[0,2], x0=4/3, xs=8/5, q=2/7, relative error=1/5. GitHub push workflow 47931408011 reported completed/failure; cause of this new run was not investigated in 05. Do not merge or consume this candidate as accepted common base. C1 above is independent synthetic control on original revision, not an accepted downstream certificate.
+
+Actual shell checks in 05: lean --version, lake --version, elan --version and lake env lean SSAbstractPilot.lean all exited 127 (command not found); no compilation occurred. Readback of isolated Lean file found 11 #print axioms directives and no sorry token, only static checks. No observed axiom profile. Exact rational check result read back: 57 passed. 
