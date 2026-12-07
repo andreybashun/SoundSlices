@@ -1,0 +1,63 @@
+{
+  "status": "PASS_EXACT_CONTROLS",
+  "arithmetic": "normalized BigInt rationals; no floating point",
+  "checks": 57,
+  "reports": {
+    "C0": {
+      "lower": [
+        "8/7"
+      ],
+      "reference": [
+        "4/3"
+      ],
+      "upper": [
+        "8/5"
+      ],
+      "width": [
+        "16/35"
+      ],
+      "linf_width": "16/35",
+      "max_contraction": "2/7"
+    },
+    "C1": {
+      "lower": [
+        "88/79",
+        "80/79"
+      ],
+      "reference": [
+        "40/31",
+        "36/31"
+      ],
+      "upper": [
+        "72/47",
+        "64/47"
+      ],
+      "width": [
+        "1552/3713",
+        "1296/3713"
+      ],
+      "linf_width": "1552/3713",
+      "max_contraction": "2/7"
+    }
+  },
+  "negative_controls": [
+    "denominator",
+    "false rejection vs false admission",
+    "negation",
+    "nonleast fixed point",
+    "nonmonotone endpoint evaluation",
+    "dropped parent correlation"
+  ],
+  "spatial": {
+    "joint_states": 8,
+    "independent_marginals": 256
+  },
+  "horizon01": {
+    "raw": "4",
+    "language": "3",
+    "certificate": "5/2",
+    "upper": "7/2"
+  },
+  "lean": "BLOCKED_ENVIRONMENT",
+  "physical_admission": false
+}
