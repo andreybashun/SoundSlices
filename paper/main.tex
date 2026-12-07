@@ -23,7 +23,7 @@
 \maketitle
 
 \begin{abstract}
-Fixed-point loops with multiplicative closure --- mass-energy coupling in battery-electric aircraft, thermal--power coupling in environmental control systems --- pervade multidisciplinary design. Physically motivated over-approximations of component efficiencies shift the fixed point of the loop. We introduce the concept of \emph{Sound Slices} --- a systematic, certified abstraction layer between exact physical models and their monotone co-design representations. A \emph{Sound Slicer} acts as a formal bridge, guaranteeing that the sliced evaluation over-approximates the exact one (soundness) while providing an a priori bound on the induced mission-level error. A geometric recursion on the error sequence yields a certified bound; a two-point closed form yields the tightest uniform certificate on the tested grid. The algebraic core --- the error recursion and the two-point certificate --- is formally verified in Lean~4 with zero sorry. Case studies (battery-electric quadcopter, eVTOL, environmental control system) show certified margins of +1.7\% to +4.3\% on the tested grid, while the naive closed form with the local loop gain falls below the numerical front by up to 3.6\%: soundness is restored by replacing the local derivative with an interval constant.
+Fixed-point loops with multiplicative closure --- mass-energy coupling in battery-electric aircraft, thermal--power coupling in environmental control systems --- pervade multidisciplinary design. Physically motivated over-approximations of component efficiencies shift the fixed point of the loop. We introduce the concept of \emph{Sound Slices} --- a systematic, certified abstraction layer between exact physical models and their monotone co-design representations. A \emph{Sound Slicer} acts as a formal bridge, guaranteeing that the sliced evaluation over-approximates the exact one (soundness) while providing an a priori bound on the induced mission-level error. A geometric recursion on the error sequence yields a certified bound; a two-point closed form yields the tightest uniform certificate on the tested grid. The algebraic core is specified in Lean~4; the revised machine-check status must be established by a build and axiom audit on the corresponding commit. Case studies (battery-electric quadcopter, eVTOL, environmental control system) show certified margins of +1.7\% to +4.3\% on the tested grid, while the naive closed form with the local loop gain falls below the numerical front by up to 3.6\%: soundness is restored by replacing the local derivative with an interval constant.
 \end{abstract}
 
 \section{Introduction}
@@ -36,8 +36,8 @@ multiphysics cases. The contribution is threefold: (i) a certified error
 recursion (Theorem~\ref{thm:cert}) with an a posteriori refinement
 (Remark~\ref{rem:apost}); (ii) a two-point certificate
 (Remark~\ref{rem:twopoint}) that is the tightest uniform bound on the tested
-grid; (iii) a full Lean~4 formalization of the algebraic core with zero
-sorry (Section~\ref{sec:formal}).
+grid; (iii) Lean~4 statements and proofs of the algebraic core, with build and
+axiom-audit status tracked separately (Section~\ref{sec:formal}).
 
 \paragraph{The Modern Canon for Critical Engineering.}
 We position our contribution not merely as an extension of existing monotone co-design frameworks \cite{zardini2020,zardini2021}, but as a shift towards a rigorous engineering standard. Conceptual design and aesthetic mathematical formulations, while valuable, are insufficient for safety-critical domains such as aerospace. The modern canon for critical digital engineering must follow five stages: (1) categorical abstraction, (2) a rigorous mathematical core with quantitative bounds, (3) validation on multiphysics cases, (4) machine-checked formal verification (Lean~4), and (5) certification credit compatible with MBSE standards (e.g., ARP4754A). Sound Slices bridge the gap between the elegance of category theory and the unforgiving requirements of industrial certification.
@@ -51,7 +51,7 @@ Soundness of the slice means the sliced evaluation over-approximates the exact
 one, so the certified quantity is an upper bound on $\Delta$.
 
 \begin{definition}[Sound Slice]
-Let $f_0:\mathbb{R}\to\mathbb{R}$ be the exact loop map with fixed point $x_0^*$. A \emph{sound slice} of strength $\varepsilon \in (0,1)$ is a map $f_s = f_0/(1-\varepsilon)$ such that its least fixed point $x_s^*$ over-approximates the exact design space ($x_s^* \ge x_0^*$). The \emph{Sound Slicer} is the algorithmic process of constructing $f_s$ and certifying the induced error $\Delta = x_s^* - x_0^*$ against a priori bounds. By adapting the concept of sound abstraction from abstract interpretation \cite{cousot1977}, we guarantee that no feasible design is falsely rejected (no false negatives).
+Let $f_0:\mathbb{R}\to\mathbb{R}$ be the exact loop map with fixed point $x_0^*$. A \emph{sound slice} of strength $\varepsilon \in (0,1)$ is a map $f_s = f_0/(1-\varepsilon)$ such that its least fixed point $x_s^*$ over-approximates the exact design space ($x_s^* \ge x_0^*$). The \emph{Sound Slicer} is the algorithmic process of constructing $f_s$ and certifying the induced error $\Delta = x_s^* - x_0^*$ against a priori bounds. For an upper resource cap $B$, $x_0^*\le x_s^*\le B$ implies $x_0^*\le B$: conservative acceptance implies reference acceptance (no false admissions relative to that reference); reference-feasible designs may be rejected. The ordering of fixed points must be established separately. For other decision polarities, an appropriate order-preserving decision contract is required. The reference is a declared model, not physical truth.
 \end{definition}
 
 \section{Tier 0: the error recursion}
@@ -83,10 +83,10 @@ $0<\varepsilon<1$. Assume:
 $[x_0^*,x_s^*]$;
 \textbf{(c)} $f_0$ is $\bar\kappa$-Lipschitz on the full iteration segment
 $[x_0^*,x_s^*]$, with $\bar\kappa<1-\varepsilon$; $\bar\kappa$ is the interval
-constant, not the local derivative at the fixed point. For convex $f_0$ the
-interval constant strictly exceeds the local loop gain
-$K=f_0'(x_0^*)$; calibrating $\bar\kappa$ from the local derivative
-underestimates the certified bound.
+constant, not the local derivative at the fixed point. For differentiable convex $f_0$ the
+secant and segment Lipschitz constant are at least the local gain
+$K=f_0'(x_0^*)$; strict inequality requires non-affine behaviour on the
+relevant interval. A local derivative alone need not certify the bound.
 \end{assumption}
 
 \begin{theorem}[certified recursion]\label{thm:cert}
@@ -105,22 +105,37 @@ and consequently
 \begin{proof}
 Writing $y_n=x_n-x_0^*$, the Lipschitz step at $x_0^*$ gives
 $y_{n+1}\le q\,y_n+g$ with $y_0=0$; Lemma~\ref{lem:rec} closes the recursion,
-and $x_s^*=\lim x_n$ (least fixed point above $x_0^*$) yields
-\eqref{eq:cert}. The two-point inequality \eqref{eq:cert} is also proved
-directly in Lean (\texttt{certified\_two\_point\_seg}), instantiating the
-Lipschitz hypothesis at the single pair $(x_0^*,x_s^*)$.
+and $|x_{n+1}-x_s^*|\le q|x_n-x_s^*|$ on the invariant segment
+gives convergence to the selected fixed point, hence \eqref{eq:cert}.
+The finite-iteration result requires only the anchored one-sided inequality
+along the trajectory, $0\le q<1$, and the stated recurrence, not convergence.
+The Lean candidate \texttt{certified\_iterate\_bound} states this finite bound.
 \end{proof}
 
-\begin{remark}[a posteriori tightening]\label{rem:apost}
-Given the sliced solution $x_s^*$, one may replace the supremum of $f_0$ in
-$\bar g$ by its value on the segment $[x_0^*,x_s^*]$ --- for nondecreasing
-$f_0$, $\sup f_0=f_0(x_s^*)=(1-\varepsilon)x_s^*$ --- making the bound
-a posteriori. Together with the a priori bound, this brackets the true error
-from above; numerical values for the eVTOL loop fall strictly inside the
-bracket at every tested $s$. Validity of the a posteriori refinement requires
-that the computed $x_s^*$ brackets the true fixed point; conservatively, one
-inflates $x_s^*$ by the certified iteration residual before taking the
-supremum.
+\begin{theorem}[two-point certificate]\label{thm:twopoint}
+Let $f_0(x_0^*)=x_0^*$, $f_s(x_s^*)=x_s^*$,
+$f_s(x_s^*)=f_0(x_s^*)/(1-\varepsilon)$,
+$0<\varepsilon<1$, $0<x_0^*\le x_s^*$,
+$\kappa<1-\varepsilon$, and
+$f_0(x_s^*)-f_0(x_0^*)\le\kappa(x_s^*-x_0^*)$.
+Then $0\le (x_s^*-x_0^*)/x_0^*
+\le\varepsilon/(1-\varepsilon-\kappa)$.
+\end{theorem}
+\begin{proof}
+Substitution and rearrangement give
+$(1-\varepsilon-\kappa)(x_s^*-x_0^*)\le\varepsilon x_0^*$.
+Both divisors are positive. No global Lipschitz, convergence, or separate
+nonnegativity assumption on $\kappa$ is needed for this two-point result.
+Existence and ordering of the selected fixed points are separate obligations.
+The Lean candidate is \texttt{certified\_two\_point}.
+\end{proof}
+
+\begin{remark}[residual check]\label{rem:apost}
+If a selected fixed point and an approximation $z$ lie in a region where
+$f_s$ has Lipschitz constant $q<1$, then
+$|z-x_s^*|\le |z-f_s(z)|/(1-q)$ by the triangle inequality.
+A floating-point residual must itself be enclosed; this remark does not
+certify an unbounded numerical or physical error.
 \end{remark}
 
 \begin{remark}[two-point certificate]\label{rem:twopoint}
@@ -135,7 +150,7 @@ $\varepsilon=\Delta s$ and $A=(1-K)^{-1}$,
 With the interval constant $\bar\kappa$ it becomes the tightest certified
 bound on the grid: with the uniform $\bar\kappa=0.4888$ the margins run from
 $+1.7\%$ ($s=1$) to $+4.3\%$ ($s=0.05$); see Table~\ref{tab:evtol}. The
-certificate requires only the single secant inequality
+certificate requires the fixed-point, order and positive-denominator hypotheses of Theorem~\ref{thm:twopoint} and only the single secant inequality
 $f_0(x_s^*)-f_0(x_0^*)\le\bar\kappa\,(x_s^*-x_0^*)$ --- exactly the hypothesis
 instantiated by the Lean proof --- while the recursion mechanism of
 Theorem~\ref{thm:cert} requires the full segment Lipschitz condition; on the
@@ -144,8 +159,8 @@ tested grid the latter is satisfied with $\bar\kappa=0.50$
 \end{remark}
 
 \begin{corollary}[affine loop: closed form and its limitation]\label{cor:affine}
-For the affine loop $f_0(x)=Bx+c$ with $B<1$ the closed form with the local
-gain $K=B$ is exact. For convex $f_0$ with the local gain it lies strictly
+For the affine loop $f_0(x)=Bx+c$ with $0\le B<1-\varepsilon$ and $c>0$ the closed form with the local
+gain $K=B$ is exact. For convex $f_0$ when the secant strictly exceeds the local gain, it lies
 below the true front --- by $0.1\%$ to $3.6\%$ on the eVTOL grid
 (Table~\ref{tab:evtol}, last column) --- and is an approximation, not a
 certificate. The two-point refinement with the local $K$ inherits this
@@ -187,7 +202,7 @@ slope, so the discrepancy is a comparison artifact, not a model failure.
 
 \subsection{eVTOL loop}
 Impulse-theory hover, transition envelope, cruise with induced+parasitic drag;
-battery mass closes the loop (Klein iteration to the least fixed point).
+battery mass closes the loop (fixed-point iteration on the declared contraction domain).
 Anchors: $m_b=400.2$~kg, MTOW $=1130$~kg, $E=68.0$~kWh; powers
 hover/trans/cruise $=198/228/59$~kW; disk loading $278$~N/m$^2$;
 loop gain $K=0.466$, $A=1.874$; small-$s$ slope: numerical $0.187377$ vs
@@ -218,7 +233,7 @@ theoretical $0.187373$, $relative |dev| = 2.1\cdot10^{-5} (absolute 3.9\cdot10^{
 \centering
 \begin{tabular}{ccccccc}
 \toprule
-$s$ & fact (kg) & 2-pt, $\bar\kappa=0.4888$ & margin & recursion (Tier 0) & closed form, local $K$ & vs.\ front \\
+$s$ & fact (kg) & 2-pt, $\bar\kappa=0.4888$ & margin & same-$\kappa$ identity & closed form, local $K$ & vs.\ front \\
 \midrule
 0.05 & 3.79  & 3.95  & $+4.3\%$ & 3.95  & 3.78  & $-0.1\%$ \\
 0.10 & 7.66  & 7.98  & $+4.2\%$ & 7.98  & 7.64  & $-0.2\%$ \\
@@ -237,9 +252,9 @@ in the Lean proof. The full segment-Lipschitz constant
 the recursion form of Theorem~\ref{thm:cert}. Using the local loop gain
 $K=0.4663$ directly, the closed form falls below the numerical front (last
 column; percentages relative to the front) and is not a certificate ---
-cf.\ Corollary~\ref{cor:affine}. The recursion column coincides with the
-two-point column to machine precision: the fixed point of the Tier-0
-recursion \emph{is} the two-point certificate.}
+cf.\ Corollary~\ref{cor:affine}. The same-$\kappa$ identity column is an algebraic check, not an independently
+certified trajectory bound at $\bar\kappa=0.4888$. For the trajectory use
+$\bar\kappa=0.50$ and its corresponding (larger) bound.}
 \label{tab:evtol}
 \end{table}
 
@@ -271,10 +286,7 @@ ECS & disconnected (phase reversal) & exact (\(L_T=0.2\,s\), dev.\ \(\le 3 \cdot
 Table~\ref{tab:kappa} reports the interval constants: the secant of $f_0$ over
 each iteration segment (the minimal constant validating the two-point
 certificate) and the segment supremum of $f_0'$ (the minimal constant for the
-full Lipschitz hypothesis of Assumption~\ref{ass:main}(d)). Convexity of $f_0$
-($f_0'$ nondecreasing) was verified on a 201-point grid over
-$[x_0^*,x_s^*(s{=}1)]$; the identity of Remark~\ref{rem:twopoint} holds to
-machine precision ($<10^{-12}$).
+full Lipschitz hypothesis of Assumption~\ref{ass:main}(c)). Historical derivative sampling is numerical evidence, not a proof of convexity or of a supremum. For the mathematical map in \texttt{act\_evtol.py}, treat the decimal coefficients as exact rationals. On $D=[0,500]$ kg and $0\le\varepsilon\le 0.1$, the hover power is proportional to $(730+x)^{3/2}$ and cruise power to a positive quadratic plus a constant. Both are nonnegative, nondecreasing and convex; the transition uses their maximum, so the same properties hold for $f_0$. The Lipschitz bound follows from endpoint derivative bounds for both branches and the maximum inequality. The rational enclosure script \texttt{evtol\_bounds.py}, conditional on $3.14159<\pi<3.14160$, checks $f_0(0)\ge0$, $f_s(500)\le500$, $f_0(401)<401$ and a Lipschitz upper bound below $0.50$. Thus the maps are contractions into $D$ and the reference fixed point is below 401. Monotonicity and $f_s\ge f_0$ give the ordering. Convexity bounds the two-point secant by the secant on $[401,500]$, whose rational enclosure is below $0.4888$. These bounds apply to the declared real map, not automatically to floating-point residuals or physical truth. Historical table values remain numerical illustrations; the JSON provenance records reconstruction. The identity of Remark~\ref{rem:twopoint} holds algebraically; historical floating-point agreement was reported at $10^{-12}$.
 
 
 
@@ -299,26 +311,31 @@ segment-Lipschitz level requires $\bar\kappa=0.50$.}
 \end{table}
 
 \section{Formalization status}\label{sec:formal}
-The algebraic core is formalized in Lean~4 with Mathlib
-(\texttt{SoundSlices} namespace):
-\texttt{error\_recursion\_\allowbreak aux} (Lemma~\ref{lem:rec}),
-\texttt{affine\_loop\_exact} (exactness of the affine closed form,
-Corollary~\ref{cor:affine}) and \texttt{certified\_\allowbreak two\_point\_seg}
-(Theorem~\ref{thm:cert}, two-point inequality \eqref{eq:cert}) are compiled
-successfully with \textbf{zero sorry}; the build log contains no
-``declaration uses sorry'' warnings. Two observations: the hypotheses
-$\bar\kappa<1-\varepsilon$ and $0\le\bar\kappa$ are not used by the proof ---
-the statement can be strengthened for free (they are needed only for the
-bound to be nontrivial); and the Lean hypothesis is a global Lipschitz
-condition, stronger than the segment form of
-Assumption~\ref{ass:main}(d) --- the proven theorem is therefore conservatively
-correct with respect to the paper. Ongoing: weakening the Lean hypothesis to
-the segment form, and the general Tier-0 recursion with $d_0\ne0$.
+The canonical Lake project is \texttt{lean\_formalization/}; the root Lean file is a synchronized compatibility copy, not a second build point.
+The previous CI on commit \texttt{fa15398e} stopped at Elan setup (no default
+toolchain configured), before compilation.
+The revised Lean source states \texttt{error\_recursion\_aux},
+\texttt{affine\_loop\_exact} (algebraic identity),
+\texttt{certified\_two\_point}, the compatibility wrapper
+\texttt{certified\_two\_point\_seg}, \texttt{certified\_iterate\_bound} and
+\texttt{upper\_cap\_sound}. Positivity of $1-\varepsilon-\kappa$ is essential;
+the direct two-point theorem needs no separate $\kappa\ge0$, while the
+trajectory bound does. No convergence theorem or physical decision is claimed
+to be machine-checked here. Build and axiom profiles must be checked on this
+revision; absence of a written \texttt{sorry} is not sufficient.
+
+For synthetic control C0, $f_0(x)=x/4+1$, $\varepsilon=1/8$,
+$\kappa=1/4$, $D=[0,2]$, $x_0^*=4/3$, $x_s^*=8/5$.
+The exact relative error and certificate are both $1/5$.
+With $\kappa=1$ the same Lipschitz inequality holds but the proposed bound
+is $-1$; this is the negative denominator control. A cap of $3/2$
+admits the reference but rejects the slice. The exact Python control and Lean
+candidate C0 are separate evidence; no physical horizon is inferred.
 
 \section{Conclusion}
 Sound slicing with a certified interval constant turns an engineering
 heuristic into a certificate: the error of the sliced design point is bounded
-a priori, machine-checked, and tight enough for practice ($+1.7\%$ uniform
+a priori under the stated assumptions, with machine-check acceptance tracked separately and illustrative numerical margins ($+1.7\%$ uniform
 margin at the widest tested strength). The two-point certificate subsumes the
 closed form it generalizes; the local loop gain, however natural, is not a
 certificate for convex loops.

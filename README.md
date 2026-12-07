@@ -7,23 +7,27 @@ This repository contains the LaTeX source, numerical validation scripts, and Lea
 
 *   **`paper/`**: The LaTeX source (`main.tex`), the compiled PDF (`main.pdf`), and all figures (`fig_*.png`).
 *   **`python_validation/`**: Python scripts and JSON outputs reproducing the multiphysics case studies (quadcopter, eVTOL, ECS).
-*   **`lean_formalization/`**: Lean 4 code containing the machine-checked proofs (zero `sorry`) for the algebraic core (Theorem 5.1 and Corollary 5.1).
+*   **`lean_formalization/`**: Lean 4 code containing the candidate proofs with separate build and axiom-audit status for the algebraic core (Theorem 5.1 and Corollary 5.1).
 
 ---
 
 ## 🛡️ Lean 4 Verification
 
-The algebraic core is fully formalized and machine-checked. To verify the proofs:
+The scalar revision is a candidate pending a successful build and axiom audit. The canonical Lake project is `lean_formalization/`; the root `SoundSlices.lean` must be byte-identical. To verify the proofs:
 1. Navigate to the Lean directory:
    ```bash
    cd lean_formalization
+   ```
 2. Ensure you have Lean 4 and Mathlib installed.
 
 3. Build the project:
    ```bash
    lake build
+   lake env lean SoundSlices.lean
+   lake env lean C0.lean
+   ```
 
-(The build should complete successfully with 0 sorry).
+Use the actual build output and `#print axioms` profiles, not the presence of source alone. See `research/SCALAR-BASELINE.md`.
 
 📊 Numerical Validation
 To reproduce the data in Table 2, Table 4, and Figures 1–3:

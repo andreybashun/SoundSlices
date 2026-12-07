@@ -1,7 +1,5 @@
 -- This module serves as the root of the `SoundSlices` library.
 -- Import modules here that should be built as part of the library.
-import SoundSlices.Basic
-
 import Mathlib
 
 namespace SoundSlices
@@ -37,63 +35,84 @@ lemma affine_loop_exact (B c ε : ℝ) (hB : B < 1) (_hε_lt : ε < 1) (_hε_pos
   field_simp [hB_ne, h_denom]
   ring
 
-/-! ## T1.1: главный сертификат (двухточечная форма) -/
+/-! ## T1.1: minimal two-point certificate -/
 
+theorem certified_two_point
+    (f0 fs : ℝ → ℝ) (x0 xs ε kappa : ℝ)
+    (h_x0_fix : f0 x0 = x0) (h_xs_fix : fs xs = xs)
+    (hε : 0 < ε) (hε' : ε < 1) (hK : kappa < 1 - ε)
+    (h_x0_pos : 0 < x0) (h_x0_le_xs : x0 ≤ xs)
+    (h_secant : f0 xs - f0 x0 ≤ kappa * (xs - x0))
+    (h_slice_xs : fs xs = f0 xs / (1 - ε)) :
+    0 ≤ (xs - x0) / x0 ∧
+      (xs - x0) / x0 ≤ ε / (1 - ε - kappa) := by
+  have hp : 0 < 1 - ε := by linarith
+  have hg : 0 < 1 - ε - kappa := by linarith
+  have hs : xs * (1 - ε) = f0 xs := by
+    calc
+      xs * (1 - ε) = fs xs * (1 - ε) := by rw [h_xs_fix]
+      _ = f0 xs := by rw [h_slice_xs, div_mul_cancel₀ _ (ne_of_gt hp)]
+  have hmul : (xs - x0) * (1 - ε - kappa) ≤ ε * x0 := by
+    nlinarith only [h_secant, hs, h_x0_fix]
+  constructor
+  · exact div_nonneg (sub_nonneg.mpr h_x0_le_xs) (le_of_lt h_x0_pos)
+  · exact (div_le_div_iff₀ h_x0_pos hg).2 hmul
+
+-- Compatibility wrapper: the old global one-sided hypothesis is stronger.
 theorem certified_two_point_seg
     (f0 fs : ℝ → ℝ) (x0 xs ε kappa : ℝ)
     (h_x0_fix : f0 x0 = x0) (h_xs_fix : fs xs = xs)
-    (hε : 0 < ε) (_hε' : ε < 1) (_hK : kappa < 1 - ε) (_hK' : 0 ≤ kappa)
+    (hε : 0 < ε) (hε' : ε < 1) (hK : kappa < 1 - ε) (_hK' : 0 ≤ kappa)
     (h_x0_pos : 0 < x0) (h_x0_le_xs : x0 ≤ xs)
     (h_lip : ∀ x y, x ≤ y → f0 y - f0 x ≤ kappa * (y - x))
-    (h_slice : ∀ x, fs x = f0 x / (1 - ε))
-    : (xs - x0) / x0 ≤ ε / ((1 - ε) - kappa) := by
+    (h_slice : ∀ x, fs x = f0 x / (1 - ε)) :
+    (xs - x0) / x0 ≤ ε / ((1 - ε) - kappa) :=
+  (certified_two_point f0 fs x0 xs ε kappa h_x0_fix h_xs_fix hε hε' hK
+    h_x0_pos h_x0_le_xs (h_lip x0 xs h_x0_le_xs) (h_slice xs)).2
 
-  have h_denom_pos : 0 < 1 - ε := by linarith
-  have h_denom_pos' : 0 < 1 - ε - kappa := by linarith
-  have h1 : 1 - ε ≠ 0 := ne_of_gt h_denom_pos
+/-! ## T1.3: trajectory bound, without asserting convergence -/
 
-  have h_fs_diff : fs xs - fs x0 = (f0 xs - f0 x0) / (1 - ε) := by
-    rw [h_slice xs, h_slice x0]
-    ring
+theorem certified_iterate_bound
+    (f0 : ℝ → ℝ) (x : ℕ → ℝ) (x0 ε kappa : ℝ)
+    (hfix : f0 x0 = x0) (hx0 : x 0 = x0)
+    (hε : 0 < ε) (hε' : ε < 1) (hK0 : 0 ≤ kappa)
+    (hK : kappa < 1 - ε) (hxpos : 0 < x0)
+    (h_step : ∀ n, x (n+1) = f0 (x n) / (1 - ε))
+    (h_anchor : ∀ n, f0 (x n) - f0 x0 ≤ kappa * (x n - x0)) :
+    ∀ n, x n - x0 ≤
+      (ε * x0 / (1 - ε)) * (1 - (kappa / (1 - ε))^n) /
+        (1 - kappa / (1 - ε)) := by
+  have hp : 0 < 1 - ε := by linarith
+  have hq0 : 0 ≤ kappa / (1 - ε) := div_nonneg hK0 (le_of_lt hp)
+  have hq1 : kappa / (1 - ε) < 1 := by
+    apply (div_lt_iff₀ hp).2
+    simpa using hK
+  have hg0 : 0 ≤ ε * x0 / (1 - ε) :=
+    div_nonneg (mul_nonneg (le_of_lt hε) (le_of_lt hxpos)) (le_of_lt hp)
+  have hrec : ∀ n, x (n+1) - x0 ≤
+      (kappa / (1 - ε)) * (x n - x0) + ε * x0 / (1 - ε) := by
+    intro n
+    have ha : f0 (x n) ≤ x0 + kappa * (x n - x0) := by
+      linarith [h_anchor n]
+    calc
+      x (n+1) - x0 = f0 (x n) / (1 - ε) - x0 := by rw [h_step n]
+      _ ≤ (x0 + kappa * (x n - x0)) / (1 - ε) - x0 :=
+        sub_le_sub_right (div_le_div_of_nonneg_right ha (le_of_lt hp)) _
+      _ = (kappa / (1 - ε)) * (x n - x0) + ε * x0 / (1 - ε) := by
+        field_simp [ne_of_gt hp] <;> ring
+  exact error_recursion_aux (fun n => x n - x0) _ _ hq0 hq1 hg0 hrec
+    (by simp [hx0])
 
-  have h_lip_fs : fs xs - fs x0 ≤ kappa * (xs - x0) / (1 - ε) := by
-    rw [h_fs_diff]
-    have h_lip0 := h_lip x0 xs h_x0_le_xs
-    have : (f0 xs - f0 x0) / (1 - ε) ≤ (kappa * (xs - x0)) / (1 - ε) := by
-      gcongr
-    linarith
+/-! ## Decision polarity for upper resource requirements -/
+theorem upper_cap_sound (x0 xs cap : ℝ)
+    (horder : x0 ≤ xs) (hcert : xs ≤ cap) : x0 ≤ cap :=
+  le_trans horder hcert
 
-  have h_fs_x0 : fs x0 - x0 = ε * x0 / (1 - ε) := by
-    rw [h_slice x0, h_x0_fix]
-    field_simp [h1]
-    ring
-
-  have h_xs_sub : xs - x0 = (fs xs - fs x0) + (fs x0 - x0) := by
-    rw [h_xs_fix]
-    ring
-
-  have h_ineq : xs - x0 ≤ kappa * (xs - x0) / (1 - ε) + ε * x0 / (1 - ε) := by
-    calc xs - x0
-      _ = (fs xs - fs x0) + (fs x0 - x0) := h_xs_sub
-      _ ≤ kappa * (xs - x0) / (1 - ε) + ε * x0 / (1 - ε) := by
-          rw [h_fs_x0]
-          linarith [h_lip_fs]
-
-  have h_final : (xs - x0) * (1 - ε - kappa) ≤ ε * x0 := by
-    have h_mul : (xs - x0) * (1 - ε) ≤ kappa * (xs - x0) + ε * x0 := by
-      calc (xs - x0) * (1 - ε)
-        _ ≤ (kappa * (xs - x0) / (1 - ε) + ε * x0 / (1 - ε)) * (1 - ε) := by
-          apply mul_le_mul_of_nonneg_right h_ineq (le_of_lt h_denom_pos)
-        _ = kappa * (xs - x0) + ε * x0 := by
-          field_simp [h1]
-    linarith
-
-  have h_x0_ne : x0 ≠ 0 := ne_of_gt h_x0_pos
-  have h_denom_ne : 1 - ε - kappa ≠ 0 := ne_of_gt h_denom_pos'
-  field_simp [h_x0_ne, h_denom_ne]
-  rw [mul_comm x0 ε] -- меняем местами x0 * ε на ε * x0
-  exact h_final
-
-  #print axioms certified_two_point_seg
+#print axioms error_recursion_aux
+#print axioms affine_loop_exact
+#print axioms certified_two_point
+#print axioms certified_two_point_seg
+#print axioms certified_iterate_bound
+#print axioms upper_cap_sound
 
 end SoundSlices
