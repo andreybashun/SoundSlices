@@ -1,0 +1,25 @@
+C0.lean:5:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.instDivInvMonoid', which is 'noncomputable'
+C0.lean:6:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.instDivInvMonoid', which is 'noncomputable'
+C0.lean:16:18: error: linarith failed to find a contradiction
+case left
+x : ℝ
+h0 : 0 ≤ x
+h2 : x ≤ 2
+a✝ : (x / 4 + 1) / (1 - 1 / 8) < 0
+⊢ False
+failed
+C0.lean:16:18: error: linarith failed to find a contradiction
+case right
+x : ℝ
+h0 : 0 ≤ x
+h2 : x ≤ 2
+a✝ : 2 < (x / 4 + 1) / (1 - 1 / 8)
+⊢ False
+failed
+'SoundSlices.c0_ref_domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SoundSlices.c0_slice_domain' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'SoundSlices.c0_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SoundSlices.c0_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SoundSlices.c0_bad_k_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SoundSlices.c0_bad_denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SoundSlices.c0_false_rejection' depends on axioms: [propext, Classical.choice, Quot.sound]

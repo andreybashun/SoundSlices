@@ -2,8 +2,8 @@ import SoundSlices
 
 namespace SoundSlices
 
-def c0_ref (x : ℝ) : ℝ := x / 4 + 1
-def c0_slice (x : ℝ) : ℝ := c0_ref x / (1 - (1 : ℝ)/8)
+noncomputable def c0_ref (x : ℝ) : ℝ := x / 4 + 1
+noncomputable def c0_slice (x : ℝ) : ℝ := c0_ref x / (1 - (1 : ℝ)/8)
 
 theorem c0_ref_domain (x : ℝ) (h0 : 0 ≤ x) (h2 : x ≤ 2) :
     0 ≤ c0_ref x ∧ c0_ref x ≤ 2 := by
@@ -12,8 +12,12 @@ theorem c0_ref_domain (x : ℝ) (h0 : 0 ≤ x) (h2 : x ≤ 2) :
 
 theorem c0_slice_domain (x : ℝ) (h0 : 0 ≤ x) (h2 : x ≤ 2) :
     0 ≤ c0_slice x ∧ c0_slice x ≤ 2 := by
+  have hp : (0 : ℝ) < 1 - (1 : ℝ) / 8 := by norm_num
   unfold c0_slice c0_ref
-  constructor <;> linarith
+  constructor
+  · exact div_nonneg (by linarith) (le_of_lt hp)
+  · apply (div_le_iff₀ hp).2
+    norm_num <;> linarith
 
 theorem c0_certificate :
     0 ≤ ((8 : ℝ)/5 - 4/3)/(4/3) ∧
